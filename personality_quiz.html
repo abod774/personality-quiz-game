@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>اختبر شخصيتك</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for the app */
+        body {
+            font-family: 'Inter', sans-serif; /* Using Inter font as per instructions */
+            background-color: #f0f4f8; /* Light blue-gray background */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .container {
+            max-width: 600px;
+            width: 100%;
+            background-color: #ffffff;
+            border-radius: 20px; /* More rounded corners */
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1); /* Soft shadow */
+            padding: 30px;
+            box-sizing: border-box;
+            text-align: center;
+        }
+        .question-text {
+            font-size: 1.5rem; /* Larger font for questions */
+            font-weight: bold;
+            color: #2c3e50; /* Dark blue-gray */
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+        .answer-option, .name-button, .manual-personality-option {
+            background-color: #e2e8f0; /* Light gray-blue for options */
+            padding: 15px 20px;
+            border-radius: 15px; /* Rounded buttons */
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: right; /* Align text to the right for RTL */
+            border: 2px solid transparent; /* Transparent border for hover effect */
+            display: block; /* Make buttons block level for full width */
+            width: 100%; /* Full width */
+            font-size: 1.1rem;
+            font-weight: 500;
+            color: #2c3e50;
+        }
+        .answer-option:hover, .name-button:hover, .manual-personality-option:hover {
+            background-color: #cbd5e1; /* Slightly darker on hover */
+            border-color: #6366f1; /* Accent color border on hover */
+            transform: translateY(-3px); /* Slight lift effect */
+        }
+        .answer-option.selected {
+            background-color: #6366f1; /* Accent color for selected */
+            color: #ffffff; /* White text for selected */
+            border-color: #4f46e5;
+        }
+        .button-primary {
+            background-color: #6366f1; /* Primary button color */
+            color: white;
+            padding: 12px 25px;
+            border-radius: 15px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            font-weight: bold;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+            margin-top: 20px;
+            border: none;
+        }
+        .button-primary:hover {
+            background-color: #4f46e5; /* Darker on hover */
+            transform: translateY(-2px);
+        }
+        .result-title {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 20px;
+        }
+        .result-description {
+            font-size: 1.2rem;
+            color: #555;
+            line-height: 1.8;
+        }
+        .hidden {
+            display: none;
+        }
+        .progress-bar-container {
+            width: 100%;
+            background-color: #e0e0e0;
+            border-radius: 10px;
+            height: 10px;
+            margin-bottom: 25px;
+            overflow: hidden;
+        }
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background-color: #6366f1; /* Accent color */
+            border-radius: 10px;
+            transition: width 0.3s ease-in-out;
+        }
+        .loading-overlay, .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 255, 255, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .spinner {
+            border: 8px solid #f3f3f3; /* Light grey */
+            border-top: 8px solid #6366f1; /* Blue */
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .modal-content {
+            background-color: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            padding: 30px;
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+            position: relative;
+        }
+        .close-button {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            color: #888;
+        }
+        .close-button:hover {
+            color: #333;
+        }
+        .manual-personality-option {
+            background-color: #f8f8f8;
+            border: 1px solid #ddd;
+            font-weight: normal;
+        }
+        .manual-personality-option:hover {
+            background-color: #eef;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen bg-gray-100 p-5">
+
+    <div id="quiz-container" class="container">
+        <h1 class="text-3xl font-extrabold text-gray-800 mb-6">اختبر شخصيتك</h1>
+
+        <!-- Name Selection Section -->
+        <div id="name-selection-section">
+            <p class="question-text">مرحباً! من سيلعب الآن؟</p>
+            <button id="omar-button" class="name-button">أنا عمر</button>
+            <button id="amina-button" class="name-button">أنا آمنة</button>
+        </div>
+
+        <!-- Quiz Section -->
+        <div id="quiz-section" class="hidden">
+            <div class="progress-bar-container">
+                <div id="progress-bar" class="progress-bar"></div>
+            </div>
+            <div id="question-section">
+                <p id="question-text" class="question-text"></p>
+                <div id="answer-options" class="mt-4">
+                    <!-- Answer options will be dynamically inserted here -->
+                </div>
+                <button id="next-button" class="button-primary mt-6">التالي</button>
+            </div>
+        </div>
+
+        <!-- Reinforcement Quiz Section -->
+        <div id="reinforcement-quiz-section" class="hidden">
+            <h2 class="result-title text-purple-700">مغامرة الشخصية!</h2>
+            <p id="reinforcement-question-text" class="question-text"></p>
+            <div id="reinforcement-answer-options" class="mt-4">
+                <!-- Reinforcement Answer options will be dynamically inserted here -->
+            </div>
+            <button id="reinforcement-next-button" class="button-primary bg-green-500 hover:bg-green-600 mt-6">متابعة</button>
+        </div>
+
+
+        <!-- Result Section -->
+        <div id="result-section" class="hidden">
+            <h2 class="result-title">شخصيتك يا <span id="player-name-result"></span> هي: <span id="personality-type"></span></h2>
+            <p id="personality-description" class="result-description mt-4"></p>
+            <button id="restart-button" class="button-primary mt-8">إعادة الاختبار</button>
+            <button id="choose-another-button" class="button-primary bg-purple-500 hover:bg-purple-600 mt-4">أو اختر شخصية بنفسك!</button>
+        </div>
+
+        <!-- Final Confirmation Section for Manual Choice -->
+        <div id="final-manual-result-section" class="hidden">
+            <h2 class="result-title text-emerald-700">تهانينا يا <span id="final-player-name"></span>!</h2>
+            <p class="text-2xl font-bold mb-4">لقد أثبتّ أنك <span id="final-manual-personality-type" class="text-emerald-500"></span> حقًا!</p>
+            <p id="final-manual-personality-description" class="result-description mt-4"></p>
+            <button id="final-restart-button" class="button-primary mt-8">العب مرة أخرى</button>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="loading-overlay hidden">
+        <div class="spinner"></div>
+    </div>
+
+    <!-- Manual Personality Choice Modal -->
+    <div id="manual-choice-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <span class="close-button" id="close-modal-button">&times;</span>
+            <h3 class="text-2xl font-bold mb-5 text-gray-800">اختر شخصيتك المفضلة!</h3>
+            <div id="manual-personality-options">
+                <!-- Manual options will be inserted here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Quiz data: Questions, answers with trait points, and personality descriptions.
+        // This is the full pool of questions available.
+        const allQuestions = [
+            {
+                question: "كيف تفضل قضاء يوم العطلة؟",
+                options: [
+                    { text: "اللعب مع أصدقائي في الخارج.", traits: { Extrovert: 2, Active: 1 } },
+                    { text: "القراءة أو الرسم بهدوء في المنزل.", traits: { Introvert: 2, Creative: 1 } },
+                    { text: "مساعدة أمي أو أبي في أعمال المنزل.", traits: { Helper: 2, Responsible: 1 } },
+                    { text: "بناء شيء جديد بمكعباتي أو ألعابي.", traits: { Builder: 2, Thinker: 1 } }
+                ]
+            },
+            {
+                question: "ماذا تفعل عندما ترى صديقًا حزينًا؟",
+                options: [
+                    { text: "أسأله لماذا هو حزين وأحاول أن أجعله يبتسم.", traits: { Empath: 2, Helper: 1 } },
+                    { text: "أعرض عليه اللعب معي أو مشاركة شيء أحبه.", traits: { Extrovert: 1, Giver: 2 } },
+                    { text: "أعطيه مساحة ليكون بمفرده إذا أراد.", traits: { Introvert: 1, Respectful: 1 } },
+                    { text: "أفكر في طريقة لمساعدته ليحل مشكلته.", traits: { Thinker: 2, ProblemSolver: 1 } }
+                ]
+            },
+            {
+                question: "عندما تبدأ لعبة جديدة، ما هو أول شيء تفعله؟",
+                options: [
+                    { text: "أقرأ التعليمات لأعرف القواعد جيدًا.", traits: { Organizer: 2, Careful: 1 } },
+                    { text: "أبدأ اللعب فورًا لأكتشف بنفسي.", traits: { Flexible: 2, Adventurous: 1 } },
+                    { text: "أطلب من صديق أن يشرحها لي.", traits: { Social: 1, Learner: 1 } },
+                    { text: "أخطط لخطواتي الأولى للفوز.", traits: { Thinker: 2, Strategist: 1 } }
+                ]
+            },
+            {
+                question: "إذا وجدت 10 دراهم في الشارع، ماذا ستفعل بها؟",
+                options: [
+                    { text: "أشتري لنفسي شيئًا كنت أريده.", traits: { Practical: 2 } },
+                    { text: "أشتري شيئًا لأشاركه مع أصدقائي أو عائلتي.", traits: { Giver: 2, Generous: 1 } },
+                    { text: "أحتفظ بها في حصالتي.", traits: { Organizer: 1, Saver: 2 } },
+                    { text: "أبحث عن صاحبها لأعيدها له.", traits: { Responsible: 2, Honest: 1 } }
+                ]
+            },
+            {
+                question: "ما هو الجزء المفضل لديك في الذهاب إلى المدرسة؟",
+                options: [
+                    { text: "اللعب مع أصدقائي في الاستراحة.", traits: { Extrovert: 2, Social: 1 } },
+                    { text: "تعلم أشياء جديدة في الصف.", traits: { Thinker: 2, Curious: 1 } },
+                    { text: "الانتهاء من الواجبات والمشاريع.", traits: { Organizer: 2, Achiever: 1 } },
+                    { text: "أحداث المدرسة الممتعة والرحلات.", traits: { Flexible: 1, Adventurous: 2 } }
+                ]
+            },
+            {
+                question: "أي من هذه الأنشطة تفضل القيام بها بعد المدرسة؟",
+                options: [
+                    { text: "مراجعة دروسي أو قراءة كتاب جديد.", traits: { Thinker: 2, Learner: 1 } },
+                    { text: "اللعب بالكرة أو ركوب الدراجة في الحديقة.", traits: { Active: 2, Extrovert: 1 } },
+                    { text: "مساعدة أخي أو أختي في واجباتهم.", traits: { Helper: 2, Responsible: 1 } },
+                    { text: "الرسم أو بناء قلعة من الوسائد.", traits: { Creative: 2, Builder: 1 } }
+                ]
+            },
+            {
+                question: "ما هو حيوانك المفضل ولماذا؟",
+                options: [
+                    { text: "الأسد، لأنه قوي وشجاع.", traits: { Adventurous: 1, Strong: 2 } },
+                    { text: "القطة، لأنها هادئة وتحب اللعب بلطف.", traits: { Introvert: 1, Playful: 2 } },
+                    { text: "الدلفين، لأنه ذكي ويحب اللعب مع الأصدقاء.", traits: { Social: 2, Curious: 1 } },
+                    { text: "النحلة، لأنها منظمة وتعمل بجد.", traits: { Organizer: 2, Achiever: 1 } }
+                ]
+            },
+            {
+                question: "إذا كان لديك صندوق سحري، ماذا تتمنى أن يخرج منه؟",
+                options: [
+                    { text: "كل الألعاب التي أحلم بها.", traits: { Playful: 2, Practical: 1 } },
+                    { text: "كتاب يعلمني كل شيء عن العالم.", traits: { Curious: 2, Learner: 1 } },
+                    { text: "شيء يساعد عائلتي وأصدقائي.", traits: { Giver: 2, Empath: 1 } },
+                    { text: "تذكرة لرحلة حول العالم.", traits: { Adventurous: 2, Explorer: 1 } }
+                ]
+            },
+            {
+                question: "ماذا تفضل أن تكون عندما تكبر؟",
+                options: [
+                    { text: "معلمًا لأعلم الأطفال.", traits: { Helper: 2, Learner: 1 } },
+                    { text: "رياضيًا مشهورًا.", traits: { Active: 2, Achiever: 1 } },
+                    { text: "فنانًا يصنع أعمالاً جميلة.", traits: { Creative: 2, Thinker: 1 } },
+                    { text: "عالمًا يكتشف أشياء جديدة.", traits: { Scientist: 2, Curious: 1 } }
+                ]
+            },
+            {
+                question: "كيف تتعامل مع مهمة صعبة في المدرسة؟",
+                options: [
+                    { text: "أطلب المساعدة من معلمي أو أصدقائي.", traits: { Social: 1, Learner: 2 } },
+                    { text: "أحاول حلها بنفسي خطوة بخطوة.", traits: { Thinker: 2, ProblemSolver: 1 } },
+                    { text: "أعمل عليها بجد حتى لو كانت صعبة.", traits: { Organizer: 1, Achiever: 2 } },
+                    { text: "آخذ استراحة قصيرة ثم أعود إليها بنشاط جديد.", traits: { Flexible: 2, Playful: 1 } }
+                ]
+            }
+        ];
+
+        // Personality descriptions based on dominant traits
+        const personalityTypes = {
+            Extrovert: {
+                type: "المحب للمرح واللعب",
+                description: "أنت تحب اللعب مع أصدقائك وتستمتع بالمغامرات الجديدة! طاقتك تزداد عندما تكون حول الآخرين."
+            },
+            Introvert: {
+                type: "المفكر الهادئ والمبدع",
+                description: "أنت تستمتع بالوقت الهادئ مع نفسك، تحب القراءة، الرسم، وتأليف القصص. لديك عالم داخلي مليء بالأفكار!"
+            },
+            Helper: {
+                type: "المساعد اللطيف",
+                description: "أنت تحب مساعدة الآخرين وتجعلهم يشعرون بالرضا. قلبك طيب وتحب أن ترى الجميع سعداء."
+            },
+            Builder: {
+                type: "البنّاء المبتكر",
+                description: "أنت تحب أن تبني أشياء جديدة وتكتشف كيف تعمل الأشياء. لديك عقل ذكي يحب التحديات!"
+            },
+            Empath: {
+                type: "المهتم بمشاعر الآخرين",
+                description: "أنت تشعر بما يشعر به أصدقاؤك وتعرف كيف تجعلهم يبتسمون عندما يكونون حزينين. أنت صديق رائع!"
+            },
+            Giver: {
+                type: "المعطاء الكريم",
+                description: "أنت تحب أن تشارك ألعابك وأشيائك مع الآخرين. كرمك يجعل الجميع يحبون اللعب معك."
+            },
+            Thinker: {
+                type: "الذكي والمخطط",
+                description: "أنت تحب أن تفكر في الأشياء بعمق وتضع خططًا رائعة. أنت جيد في حل المشاكل والألغاز!"
+            },
+            Organizer: {
+                type: "المنظم والمرتب",
+                description: "أنت تحب أن تكون كل الأشياء في مكانها وتفضل أن تكون مستعدًا لكل شيء. نظامك يساعدك دائمًا!"
+            },
+            Flexible: {
+                type: "المغامر والمستكشف",
+                description: "أنت تحب المفاجآت ولا تخاف من تجربة أشياء جديدة. كل يوم هو مغامرة بالنسبة لك!"
+            },
+            Responsible: {
+                type: "المسؤول والموثوق",
+                description: "أنت دائمًا تفعل ما هو صواب وتتحمل مسؤولية أفعالك. أهلك وأصدقاؤك يثقون بك كثيرًا!"
+            },
+            Active: {
+                type: "النشيط والرياضي",
+                description: "أنت تحب الحركة واللعب في الخارج. لا تحب الجلوس كثيرًا ودائمًا ما تبحث عن نشاط جديد!"
+            },
+            Creative: {
+                type: "الفنان الصغير",
+                description: "تحب الرسم والتلوين وصنع الأشياء الجميلة. لديك خيال واسع وتستطيع أن تخلق عوالم رائعة!"
+            },
+            ProblemSolver: {
+                type: "حلّال المشاكل",
+                description: "عندما تواجه مشكلة، أنت تفكر بهدوء وتجد أفضل الحلول. أنت ذكي في التعامل مع الصعوبات!"
+            },
+            Careful: {
+                type: "الحذر والدقيق",
+                description: "أنت تحب أن تعرف كل التفاصيل وتتأكد من كل شيء قبل البدء. دقتك تساعدك على إنجاز المهام بشكل ممتاز!"
+            },
+            Adventurous: {
+                type: "المغامر الجريء",
+                description: "أنت تحب المغامرات والتحديات الجديدة. لا تخاف من استكشاف أماكن جديدة أو تجربة أشياء لم تفعلها من قبل!"
+            },
+            Social: {
+                type: "الصديق المحبوب",
+                description: "تحب قضاء الوقت مع أصدقائك وتكوين صداقات جديدة. أنت محبوب ولديك الكثير من الأصدقاء!"
+            },
+            Practical: {
+                type: "العملي والذكي",
+                description: "أنت تعرف كيف تستخدم الأشياء بحكمة وتفكر في أفضل طريقة للتعامل مع المواقف اليومية. ذكي في قراراتك!"
+            },
+            Saver: {
+                type: "الموفر الذكي",
+                description: "أنت تعرف قيمة المال وتحب أن توفر لشراء الأشياء التي تريدها لاحقًا. أنت ذكي في التخطيط للمستقبل!"
+            },
+            Honest: {
+                type: "الصادق والأمين",
+                description: "الصدق مهم جدًا بالنسبة لك. أنت دائمًا تقول الحقيقة وتفعل ما هو صحيح، وهذا يجعلك شخصًا موثوقًا به."
+            },
+            Curious: {
+                type: "الفضولي والمستكشف",
+                description: "أنت تحب طرح الأسئلة وتعلم كل شيء جديد. فضولك يجعلك تكتشف معلومات مدهشة كل يوم!"
+            },
+            Achiever: {
+                type: "المجتهد والمحقق",
+                description: "أنت تحب إنجاز مهامك والانتهاء من واجباتك. تشعر بالسعادة عندما تحقق أهدافك وتظهر أفضل ما لديك."
+            },
+            Learner: {
+                type: "المتعلم النشيط",
+                description: "تحب أن تتعلم من الآخرين وتستمع إلى قصصهم وتجاربهم. أنت دائمًا مستعد لاكتساب معرفة جديدة!"
+            },
+            Strategist: {
+                type: "المخطط الذكي",
+                description: "أنت تفكر جيدًا قبل أن تتصرف وتضع خططًا ذكية لتحقيق أهدافك. أنت دائمًا خطوة للأمام!"
+            },
+            Generous: {
+                type: "الكريم",
+                description: "أنت تحب أن تشارك ما لديك مع الآخرين وتفرح عندما ترى ابتسامة على وجوههم. كرمك يجعلك مميزًا!"
+            },
+            Respectful: {
+                type: "المحترم والمراعي",
+                description: "أنت تحترم الآخرين ومشاعرهم، وتعرف متى تترك لهم مساحتهم. هذا يجعلك صديقًا مريحًا للجميع."
+            },
+            Strong: {
+                type: "القوي والشجاع 🦁",
+                description: "أنت شخصية قوية وشجاعة، تحب مواجهة التحديات ولا تخاف من الصعاب."
+            },
+            Playful: {
+                type: "المحب للعب والمرح 🎈",
+                description: "أنت شخصية مرحة وتحب اللعب وقضاء وقت ممتع. دائمًا ما تجد طريقة للاستمتاع!"
+            },
+            Explorer: {
+                type: "المستكشف الفضولي 🌍",
+                description: "أنت تحب اكتشاف أماكن جديدة والتعرف على ثقافات مختلفة. العالم هو مغامرتك!"
+            },
+            Scientist: {
+                type: "العالم الصغير الذكي 🧪",
+                description: "أنت فضولي وتحب البحث والاكتشاف. دائمًا ما تطرح الأسئلة وتحاول فهم كيف يعمل كل شيء!"
+            }
+        };
+
+        // Pre-defined fun personalities for manual selection
+        const funPersonalities = {
+            "SuperHero": {
+                type: "البطل الخارق 🦸",
+                description: "أنت شخصية قوية وشجاعة، تحب مساعدة الآخرين وحماية الضعفاء. دائمًا مستعد للمغامرات!"
+            },
+            "MasterPreserver": { // Changed from Magician to MasterPreserver
+                type: "الحافظ المتقن 🧠",
+                description: "أنت تحب جمع المعلومات وتتذكر التفاصيل بدقة. لديك ذاكرة رائعة وتحب التعلم!"
+            },
+            "Explorer": {
+                type: "المستكشف الشجاع 🗺️",
+                description: "أنت تحب اكتشاف أماكن جديدة وتعلم كل شيء عنها. دائمًا في رحلة لمغامرة جديدة!"
+            },
+            "Artist": {
+                type: "الفنان الماهر 🎨",
+                description: "تحب الرسم والتلوين وصنع الأشياء الجميلة. لديك خيال واسع وتستطيع أن تخلق عوالم رائعة!"
+            },
+            "Scientist": {
+                type: "العالم الصغير 🔬",
+                description: "أنت فضولي وتحب أن تعرف كيف تعمل الأشياء. دائمًا ما تجري التجارب وتكتشف الأسرار!"
+            }
+        };
+
+        // Reinforcement questions for each manual personality choice
+        const reinforcementQuestions = {
+            "SuperHero": [
+                {
+                    question: "إذا رأيت قطة صغيرة عالقة فوق شجرة، ماذا تفعل؟",
+                    options: [
+                        { text: "أحاول إنقاذها بنفسي." },
+                        { text: "أطلب مساعدة الكبار." },
+                        { text: "أبحث عن سلم طويل." }
+                    ]
+                },
+                {
+                    question: "ما هي قوتك الخارقة المفضلة؟",
+                    options: [
+                        { text: "الطيران." },
+                        { text: "السرعة الفائقة." },
+                        { text: "أن أصبح غير مرئي." }
+                    ]
+                },
+                {
+                    question: "ما هو شعارك كبطل خارق؟",
+                    options: [
+                        { text: "دائمًا مستعد للمساعدة." },
+                        { text: "العدالة للجميع." },
+                        { text: "الشجاعة أولاً." }
+                    ]
+                }
+            ],
+            "MasterPreserver": [
+                {
+                    question: "عندما تنهي قراءة كتاب، ماذا تفعل به؟",
+                    options: [
+                        { text: "أضعه في مكانه الصحيح في المكتبة." },
+                        { text: "أتركه حيث انتهيت من القراءة." },
+                        { text: "أعطيه لصديق لقرائته." }
+                    ]
+                },
+                {
+                    question: "كيف تتذكر الأشياء المهمة؟",
+                    options: [
+                        { text: "أكتبها في دفتري." },
+                        { text: "أطلب من أمي أن تذكرني." },
+                        { text: "أحاول تذكرها في رأسي." }
+                    ]
+                },
+                {
+                    question: "ماذا تفعل بألعابك القديمة؟",
+                    options: [
+                        { text: "أحتفظ بها في صندوق منظم." },
+                        { text: "أبيعها أو أتبرع بها." },
+                        { text: "أتركها في كل مكان." }
+                    ]
+                }
+            ],
+            "Explorer": [
+                {
+                    question: "إذا وجدت خريطة كنز قديمة، ماذا تفعل؟",
+                    options: [
+                        { text: "أتبع الخريطة فورًا لأكتشف الكنز." },
+                        { text: "أحتفظ بها كذكرى." },
+                        { text: "أريها لأصدقائي فقط." }
+                    ]
+                },
+                {
+                    question: "ماذا تفضل أن تفعل في رحلة تخييم؟",
+                    options: [
+                        { text: "بناء نار المخيم." },
+                        { text: "استكشاف الغابة." },
+                        { text: "قراءة كتاب تحت النجوم." }
+                    ]
+                },
+                {
+                    question: "أين تحب أن تسافر أكثر شيء؟",
+                    options: [
+                        { text: "الغابات المطيرة." },
+                        { text: "الفضاء الخارجي." },
+                        { text: "أعماق المحيط." }
+                    ]
+                }
+            ],
+            "Artist": [
+                {
+                    question: "عندما تشعر بالملل، ماذا تفعل؟",
+                    options: [
+                        { text: "أرسم أو ألون." },
+                        { text: "ألعب ألعاب الفيديو." },
+                        { text: "أشاهد التلفاز." }
+                    ]
+                },
+                {
+                    question: "ما هي أداتك الفنية المفضلة؟",
+                    options: [
+                        { text: "الألوان." },
+                        { text: "أقلام الرصاص." },
+                        { text: "الصلصال." }
+                    ]
+                },
+                {
+                    question: "ماذا تفعل بعمل فني جميل صنعته؟",
+                    options: [
+                        { text: "أعرضه ليراه الجميع." },
+                        { text: "أحتفظ به لنفسي." },
+                        { text: "أعطيه هدية لصديق." }
+                    ]
+                }
+            ],
+            "Scientist": [
+                {
+                    question: "إذا وجدت حجرًا غريبًا، ماذا تفعل به؟",
+                    options: [
+                        { text: "أحاول معرفة مما يتكون." },
+                        { text: "أرميه." },
+                        { text: "أضعه في مجموعتي." }
+                    ]
+                },
+                {
+                    question: "ماذا تحب أن تفعل في مختبر العلوم؟",
+                    options: [
+                        { text: "إجراء التجارب." },
+                        { text: "قراءة الكتب العلمية." },
+                        { text: "اللعب بالمعدات." }
+                    ]
+                },
+                {
+                    question: "إذا كان لديك سؤال صعب، كيف تجد الإجابة؟",
+                    options: [
+                        { text: "أبحث عنها في الكتب أو الإنترنت." },
+                        { text: "أسأل معلمي." },
+                        { text: "أحاول تخمين الإجابة." }
+                    ]
+                }
+            ]
+        };
+
+
+        // DOM elements
+        const nameSelectionSection = document.getElementById('name-selection-section');
+        const quizSection = document.getElementById('quiz-section');
+        const questionTextElement = document.getElementById('question-text');
+        const answerOptionsElement = document.getElementById('answer-options');
+        const nextButton = document.getElementById('next-button');
+        const restartButton = document.getElementById('restart-button');
+        const chooseAnotherButton = document.getElementById('choose-another-button');
+        const questionSection = document.getElementById('question-section');
+        const resultSection = document.getElementById('result-section');
+        const playerNameResultElement = document.getElementById('player-name-result');
+        const personalityTypeElement = document.getElementById('personality-type');
+        const personalityDescriptionElement = document.getElementById('personality-description');
+        const progressBar = document.getElementById('progress-bar');
+        const loadingOverlay = document.getElementById('loading-overlay');
+        const omarButton = document.getElementById('omar-button');
+        const aminaButton = document.getElementById('amina-button');
+        const manualChoiceModal = document.getElementById('manual-choice-modal');
+        const closeModalButton = document.getElementById('close-modal-button');
+        const manualPersonalityOptionsContainer = document.getElementById('manual-personality-options');
+
+        const reinforcementQuizSection = document.getElementById('reinforcement-quiz-section'); // New
+        const reinforcementQuestionTextElement = document.getElementById('reinforcement-question-text'); // New
+        const reinforcementAnswerOptionsElement = document.getElementById('reinforcement-answer-options'); // New
+        const reinforcementNextButton = document.getElementById('reinforcement-next-button'); // New
+        const finalManualResultSection = document.getElementById('final-manual-result-section'); // New
+        const finalPlayerNameElement = document.getElementById('final-player-name'); // New
+        const finalManualPersonalityTypeElement = document.getElementById('final-manual-personality-type'); // New
+        const finalManualPersonalityDescriptionElement = document.getElementById('final-manual-personality-description'); // New
+        const finalRestartButton = document.getElementById('final-restart-button'); // New
+
+        // Quiz state variables
+        let currentQuestionIndex = 0;
+        let selectedOption = null;
+        let userTraitScores = {};
+        let playerName = '';
+        let shuffledQuestions = [];
+
+        let currentManualPersonalityKey = ''; // To store the key of the manually selected personality
+        let currentReinforcementQuestionIndex = 0; // New state for reinforcement quiz
+
+        // Function to shuffle an array (Fisher-Yates algorithm)
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]]; // Swap elements
+            }
+            return array;
+        }
+
+        // Function to display loading overlay
+        function showLoading() {
+            loadingOverlay.classList.remove('hidden');
+        }
+
+        // Function to hide loading overlay
+        function hideLoading() {
+            loadingOverlay.classList.add('hidden');
+        }
+
+        // Function to update the progress bar
+        function updateProgressBar() {
+            const progress = ((currentQuestionIndex) / shuffledQuestions.length) * 100;
+            progressBar.style.width = `${progress}%`;
+        }
+
+        // Function to display the current question for the main quiz
+        function displayQuestion() {
+            hideLoading();
+            const currentQuestion = shuffledQuestions[currentQuestionIndex];
+            questionTextElement.textContent = currentQuestion.question;
+            answerOptionsElement.innerHTML = '';
+            selectedOption = null;
+
+            currentQuestion.options.forEach((option, index) => {
+                const optionDiv = document.createElement('div');
+                optionDiv.classList.add('answer-option', 'rounded-xl', 'p-4', 'mb-3', 'cursor-pointer', 'text-gray-700', 'font-medium', 'text-right', 'hover:bg-blue-100', 'hover:shadow-md');
+                optionDiv.textContent = option.text;
+                optionDiv.dataset.index = index;
+
+                optionDiv.addEventListener('click', () => {
+                    if (selectedOption) {
+                        selectedOption.classList.remove('selected', 'bg-indigo-600', 'text-white');
+                        selectedOption.classList.add('bg-blue-100', 'text-gray-700');
+                    }
+                    optionDiv.classList.add('selected', 'bg-indigo-600', 'text-white');
+                    optionDiv.classList.remove('bg-blue-100', 'text-gray-700');
+                    selectedOption = optionDiv;
+                    nextButton.disabled = false;
+                });
+                answerOptionsElement.appendChild(optionDiv);
+            });
+
+            nextButton.disabled = true;
+            updateProgressBar();
+        }
+
+        // Function to process the selected answer and move to the next question in main quiz
+        function handleNextQuestion() {
+            if (!selectedOption) {
+                console.log("الرجاء اختيار إجابة للمتابعة.");
+                return;
+            }
+
+            const selectedOptionIndex = parseInt(selectedOption.dataset.index);
+            const selectedAnswer = shuffledQuestions[currentQuestionIndex].options[selectedOptionIndex];
+
+            for (const trait in selectedAnswer.traits) {
+                if (userTraitScores[trait]) {
+                    userTraitScores[trait] += selectedAnswer.traits[trait];
+                } else {
+                    userTraitScores[trait] = selectedAnswer.traits[trait];
+                }
+            }
+
+            currentQuestionIndex++;
+
+            if (currentQuestionIndex < shuffledQuestions.length) {
+                displayQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        // Function to determine and display the final personality result from the main quiz
+        function showResult() {
+            showLoading();
+            setTimeout(() => {
+                let dominantTrait = '';
+                let maxScore = 0;
+
+                for (const trait in userTraitScores) {
+                    if (userTraitScores[trait] > maxScore) {
+                        maxScore = userTraitScores[trait];
+                        dominantTrait = trait;
+                    }
+                }
+
+                if (!dominantTrait || Object.keys(userTraitScores).length === 0) {
+                    dominantTrait = 'Extrovert';
+                }
+
+                const result = personalityTypes[dominantTrait];
+                playerNameResultElement.textContent = playerName;
+                personalityTypeElement.textContent = result.type;
+                personalityDescriptionElement.textContent = result.description;
+
+                quizSection.classList.add('hidden');
+                resultSection.classList.remove('hidden');
+                hideLoading();
+            }, 1000);
+        }
+
+        // Function to reset the quiz to the beginning (name selection)
+        function restartQuiz() {
+            currentQuestionIndex = 0;
+            userTraitScores = {};
+            selectedOption = null;
+            playerName = '';
+            shuffledQuestions = []; // Reset shuffled questions
+            currentReinforcementQuestionIndex = 0; // Reset reinforcement quiz index
+            currentManualPersonalityKey = ''; // Reset manually chosen key
+
+            resultSection.classList.add('hidden');
+            reinforcementQuizSection.classList.add('hidden'); // Hide reinforcement section
+            finalManualResultSection.classList.add('hidden'); // Hide final manual section
+            nameSelectionSection.classList.remove('hidden');
+            updateProgressBar(); // Reset progress bar visually
+        }
+
+        // Function to display the manual personality choice modal
+        function showManualChoiceModal() {
+            manualPersonalityOptionsContainer.innerHTML = '';
+            for (const key in funPersonalities) {
+                const personality = funPersonalities[key];
+                const optionDiv = document.createElement('div');
+                optionDiv.classList.add('manual-personality-option', 'rounded-xl', 'p-4', 'mb-3', 'cursor-pointer', 'text-gray-700', 'font-medium', 'text-right', 'hover:bg-blue-100', 'hover:shadow-md');
+                optionDiv.textContent = personality.type;
+                optionDiv.dataset.personalityKey = key;
+
+                optionDiv.addEventListener('click', () => {
+                    selectManualPersonality(key);
+                });
+                manualPersonalityOptionsContainer.appendChild(optionDiv);
+            }
+            manualChoiceModal.classList.remove('hidden');
+        }
+
+        // Function to handle selection from manual personality modal
+        function selectManualPersonality(key) {
+            currentManualPersonalityKey = key; // Store the selected key
+            const selectedPersonality = funPersonalities[key];
+            if (selectedPersonality) {
+                // Prepare the result section with the chosen personality,
+                // but then transition to the reinforcement quiz
+                playerNameResultElement.textContent = playerName;
+                personalityTypeElement.textContent = selectedPersonality.type;
+                personalityDescriptionElement.textContent = selectedPersonality.description;
+
+                manualChoiceModal.classList.add('hidden');
+                resultSection.classList.add('hidden'); // Hide normal result section
+                reinforcementQuizSection.classList.remove('hidden'); // Show reinforcement quiz
+                currentReinforcementQuestionIndex = 0; // Start reinforcement quiz from beginning
+                displayReinforcementQuestion();
+            }
+        }
+
+        // Function to display the current reinforcement question
+        function displayReinforcementQuestion() {
+            hideLoading();
+            const questionsForType = reinforcementQuestions[currentManualPersonalityKey];
+            const currentReinforcementQuestion = questionsForType[currentReinforcementQuestionIndex];
+
+            if (!currentReinforcementQuestion) {
+                // This should not happen if logic is correct, but as a safeguard
+                console.error("No reinforcement question found for index:", currentReinforcementQuestionIndex);
+                showFinalManualResult();
+                return;
+            }
+
+            reinforcementQuestionTextElement.textContent = currentReinforcementQuestion.question;
+            reinforcementAnswerOptionsElement.innerHTML = '';
+            selectedOption = null; // Reset selected option for this mini-quiz
+
+            currentReinforcementQuestion.options.forEach((option, index) => {
+                const optionDiv = document.createElement('div');
+                optionDiv.classList.add('answer-option', 'rounded-xl', 'p-4', 'mb-3', 'cursor-pointer', 'text-gray-700', 'font-medium', 'text-right', 'hover:bg-blue-100', 'hover:shadow-md');
+                optionDiv.textContent = option.text;
+                optionDiv.dataset.index = index; // Store original index
+
+                optionDiv.addEventListener('click', () => {
+                    if (selectedOption) {
+                        selectedOption.classList.remove('selected', 'bg-indigo-600', 'text-white');
+                        selectedOption.classList.add('bg-blue-100', 'text-gray-700');
+                    }
+                    optionDiv.classList.add('selected', 'bg-indigo-600', 'text-white');
+                    optionDiv.classList.remove('bg-blue-100', 'text-gray-700');
+                    selectedOption = optionDiv;
+                    reinforcementNextButton.disabled = false;
+                });
+                reinforcementAnswerOptionsElement.appendChild(optionDiv);
+            });
+            reinforcementNextButton.disabled = true;
+        }
+
+        // Function to handle next button in reinforcement quiz
+        function handleReinforcementNextQuestion() {
+            if (!selectedOption) {
+                console.log("الرجاء اختيار إجابة للمتابعة.");
+                return;
+            }
+
+            currentReinforcementQuestionIndex++;
+            const questionsForType = reinforcementQuestions[currentManualPersonalityKey];
+
+            if (currentReinforcementQuestionIndex < questionsForType.length) {
+                displayReinforcementQuestion();
+            } else {
+                showFinalManualResult(); // All reinforcement questions answered
+            }
+        }
+
+        // Function to show the final confirmation for manual personality choice
+        function showFinalManualResult() {
+            showLoading();
+            setTimeout(() => {
+                const finalPersonality = funPersonalities[currentManualPersonalityKey];
+                finalPlayerNameElement.textContent = playerName;
+                finalManualPersonalityTypeElement.textContent = finalPersonality.type;
+                finalManualPersonalityDescriptionElement.textContent = finalPersonality.description;
+
+                reinforcementQuizSection.classList.add('hidden');
+                finalManualResultSection.classList.remove('hidden');
+                hideLoading();
+            }, 1000);
+        }
+
+        // Event listeners for name selection
+        omarButton.addEventListener('click', () => {
+            playerName = 'عمر';
+            nameSelectionSection.classList.add('hidden');
+            quizSection.classList.remove('hidden');
+            shuffledQuestions = shuffleArray([...allQuestions]).slice(0, 5); // Take 5 random questions for main quiz
+            displayQuestion();
+        });
+
+        aminaButton.addEventListener('click', () => {
+            playerName = 'آمنة';
+            nameSelectionSection.classList.add('hidden');
+            quizSection.classList.remove('hidden');
+            shuffledQuestions = shuffleArray([...allQuestions]).slice(0, 5); // Take 5 random questions for main quiz
+            displayQuestion();
+        });
+
+        // Event listeners for main quiz navigation
+        nextButton.addEventListener('click', handleNextQuestion);
+        restartButton.addEventListener('click', restartQuiz); // For main quiz restart
+
+        // Event listener for "Choose another personality" button
+        chooseAnotherButton.addEventListener('click', showManualChoiceModal);
+
+        // Event listeners for manual choice modal
+        closeModalButton.addEventListener('click', () => {
+            manualChoiceModal.classList.add('hidden');
+        });
+
+        // Event listeners for reinforcement quiz
+        reinforcementNextButton.addEventListener('click', handleReinforcementNextQuestion);
+
+        // Event listener for final restart button after manual choice confirmation
+        finalRestartButton.addEventListener('click', restartQuiz);
+
+        // Initial state: show name selection section
+        window.onload = function() {
+            nameSelectionSection.classList.remove('hidden');
+            quizSection.classList.add('hidden');
+            resultSection.classList.add('hidden');
+            manualChoiceModal.classList.add('hidden');
+            reinforcementQuizSection.classList.add('hidden');
+            finalManualResultSection.classList.add('hidden');
+        };
+    </script>
+</body>
+</html>
